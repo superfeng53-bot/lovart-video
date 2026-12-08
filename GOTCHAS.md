@@ -18,6 +18,8 @@
 
 口播（人对镜头说话）再加上 `--spoken`。只有明确要无声画面才加 `--silent`。
 
+要改用 **HappyWan-Prime**，加 `--model happywan-prime`（别名 `happywan-v4-prime`、`wan-v4-prime`）。这是 Lovart Agent CLI 的工具 `generate_video_wan_v4_prime`，不是阿里云百炼 `bl`，也没有单独的 `happywan` 命令。未写 `--seconds` 时规格为 1080P、45 秒、9:16，有声前缀与 Seedance 相同，只把模型名写成 HappyWan-Prime。更短才传 `--seconds`（2–45）。工具锁只留 `generate_video_wan_v4_prime`。不要换成 `generate_video_wan_v4` 或 `generate_video_wan_v3_prime`；画布名 `wan/wan-4-0-prime` 只用于画布 API。
+
 ## 1. 两条「fast」不是一回事
 
 | 名字 | 命令 | 作用 |
@@ -118,7 +120,7 @@ Insufficient credits to start the request. Unlimited covers generation models on
 
 默认 `1080p` + Seedance 2.5。不要因为想省积分改成 720p / 480p，也不要改成 Mini，除非你明确只要无人出镜的空镜。
 
-有人脸、有人说话：用默认的 2.5 / 1080p。Mini 出的人脸和口型都不适合当正式口播。
+有人脸、有人说话：用默认的 2.5 / 1080p。Mini 出的人脸和口型都不适合当正式口播。HappyWan-Prime 同样保持 1080P；只有明确要更短时才把 45 秒改小。
 
 提示词里写 3 秒，成片仍可能是 4–5 秒。时长以落盘 `ffprobe` 为准，积分以确认页和网页 Usage 为准。
 

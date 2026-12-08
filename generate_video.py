@@ -10,6 +10,11 @@
 - Seedance 2.5 / 1080p / 9:16
 - 提示词强制「只要视频、必须有音轨」
 - 落盘后用 ffprobe 验收是否有音轨
+
+--model happywan-prime（同义 happywan-v4-prime、wan-v4-prime）改走
+Lovart Agent CLI 的 HappyWan-Prime（generate_video_wan_v4_prime）。
+未写 --seconds 时规格为 1080P、45 秒、9:16、有声。这不是百炼 bl，
+也没有单独的 happywan 命令。
 """
 
 from __future__ import annotations
@@ -36,17 +41,33 @@ PLACEHOLDERS = {
     "your_access_key",
     "your_secret_key",
 }
+# Lovart Agent CLI 的 HappyWan-Prime。不是百炼 bl，也不是
+# generate_video_wan_v4（非 Prime）或 generate_video_wan_v3_prime。
+# 画布名 wan/wan-4-0-prime 只用于画布 API。
+HAPPYWAN_PRIME_TOOL = "generate_video_wan_v4_prime"
+HAPPYWAN_PRIME_LABEL = "HappyWan-Prime"
+HAPPYWAN_PRIME_MIN_SECONDS = 2
+HAPPYWAN_PRIME_MAX_SECONDS = 45
+HAPPYWAN_PRIME_SECONDS = HAPPYWAN_PRIME_MAX_SECONDS
+HAPPYWAN_PRIME_RESOLUTION = "1080P"
+HAPPYWAN_RESOLUTIONS = ("480P", "720P", "1080P")
 MODELS = {
     "seedance2.5": "generate_video_seedance_v2_5",
     "seedance2.0": "generate_video_seedance_v2_0",
     "seedance2.0-fast": "generate_video_seedance_v2_0_fast",
     "mini": "generate_video_seedance_v2_0_mini",
+    "happywan-prime": HAPPYWAN_PRIME_TOOL,
+    "happywan-v4-prime": HAPPYWAN_PRIME_TOOL,
+    "wan-v4-prime": HAPPYWAN_PRIME_TOOL,
 }
 MODEL_LABELS = {
     "seedance2.5": "Seedance 2.5",
     "seedance2.0": "Seedance 2.0",
     "seedance2.0-fast": "Seedance 2.0 Fast",
     "mini": "Seedance 2.0 Mini",
+    "happywan-prime": HAPPYWAN_PRIME_LABEL,
+    "happywan-v4-prime": HAPPYWAN_PRIME_LABEL,
+    "wan-v4-prime": HAPPYWAN_PRIME_LABEL,
 }
 DEFAULT_RESOLUTION = "1080p"
 DEFAULT_ASPECT = "9:16"
@@ -295,10 +316,56 @@ def cost_text(pending: dict) -> str:
     return "返回里没有单独的预估积分字段，完整确认信息如下。"
 
 
+def is_happywan_prime(args: argparse.Namespace) -> bool:
+    tool = str(getattr(args, "tool", "") or "").strip()
+    if tool:
+        return tool == HAPPYWAN_PRIME_TOOL
+    return MODELS.get(str(getattr(args, "model", "") or "")) == HAPPYWAN_PRIME_TOOL
+
+
 def model_label(args: argparse.Namespace) -> str:
+    if is_happywan_prime(args):
+        return HAPPYWAN_PRIME_LABEL
     if args.tool:
         return args.tool
     return MODEL_LABELS.get(args.model, args.model)
+
+
+def resolution_spec(args: argparse.Namespace) -> str:
+    resolution = str(getattr(args, "resolution", "") or "").strip()
+    if not is_happywan_prime(args):
+        return resolution
+    if not resolution:
+        return ""
+    canonical = resolution.upper()
+    if canonical not in HAPPYWAN_RESOLUTIONS:
+        allowed = "、".join(HAPPYWAN_RESOLUTIONS)
+        die(
+            f"HappyWan-Prime 的分辨率只能是 {allowed}，默认 {HAPPYWAN_PRIME_RESOLUTION}。"
+            f"收到 {resolution}。"
+        )
+    return canonical
+
+
+def duration_spec(args: argparse.Namespace) -> int:
+    """写入提示词的秒数。Seedance 返回 0 表示不写时长。"""
+    if not is_happywan_prime(args):
+        return int(args.seconds or 0)
+    seconds = int(args.seconds or HAPPYWAN_PRIME_SECONDS)
+    if seconds < HAPPYWAN_PRIME_MIN_SECONDS or seconds > HAPPYWAN_PRIME_MAX_SECONDS:
+        die(
+            "HappyWan-Prime 的时长只能是 "
+            f"{HAPPYWAN_PRIME_MIN_SECONDS}–{HAPPYWAN_PRIME_MAX_SECONDS} 秒。"
+            f"未写 --seconds 时默认 {HAPPYWAN_PRIME_SECONDS} 秒；更短请传 --seconds。"
+            f"收到 {seconds}。"
+        )
+    return seconds
+
+
+def prepare_generation_specs(args: argparse.Namespace) -> None:
+    """校验模型规格。非法的 HappyWan-Prime 参数会直接退出，不访问账号。"""
+    resolution_spec(args)
+    duration_spec(args)
 
 
 def audio_spec(args: argparse.Namespace) -> str:
@@ -317,11 +384,14 @@ def build_prompt(args: argparse.Namespace) -> str:
     if not prompt:
         die("请用 --prompt 或 --prompt-file 提供提示词。")
 
-    resolution = args.resolution or DEFAULT_RESOLUTION
+    resolution = resolution_spec(args) or (
+        HAPPYWAN_PRIME_RESOLUTION if is_happywan_prime(args) else DEFAULT_RESOLUTION
+    )
     aspect = args.aspect or DEFAULT_ASPECT
     specs = [resolution, aspect]
-    if args.seconds:
-        specs.append(f"时长 {args.seconds} 秒")
+    seconds = duration_spec(args)
+    if seconds:
+        specs.append(f"时长 {seconds} 秒")
     audio = audio_spec(args)
     if audio:
         specs.append(audio)
@@ -349,6 +419,16 @@ def tool_name(args: argparse.Namespace) -> str:
     if args.model not in MODELS:
         die(f"未知模型 {args.model}。可选：{', '.join(MODELS)}")
     return MODELS[args.model]
+
+
+def locked_video_flags(tool: str) -> list[str]:
+    """只允许这一个视频工具，禁止 Agent 改去别的模型或先出静图。"""
+    return [
+        "--prefer-models",
+        json.dumps({"VIDEO": [tool]}, ensure_ascii=False),
+        "--include-tools",
+        tool,
+    ]
 
 
 def upload_files(cli: Path, files: list[str]) -> list[str]:
@@ -430,6 +510,7 @@ def resume(cli: Path, thread_id: str, out_dir: Path, timeout: int) -> dict:
 
 
 def generate(cli: Path, args: argparse.Namespace, out_dir: Path) -> dict:
+    prepare_generation_specs(args)
     ensure_account_fast(cli, force=not args.no_set_fast)
     prompt = build_prompt(args)
     tool = tool_name(args)
@@ -448,10 +529,7 @@ def generate(cli: Path, args: argparse.Namespace, out_dir: Path) -> dict:
         str(out_dir),
         "--mode",
         args.mode,
-        "--prefer-models",
-        json.dumps({"VIDEO": [tool]}, ensure_ascii=False),
-        "--include-tools",
-        tool,
+        *locked_video_flags(tool),
     ]
     if args.project_id:
         cmd.extend(["--project-id", args.project_id])
@@ -519,9 +597,13 @@ def build_parser() -> argparse.ArgumentParser:
         epilog=(
             "默认会：账号 set-mode --fast、Agent --mode fast、1080p、9:16、提示词强制有声、"
             "落盘后 ffprobe 验音轨。详见 GOTCHAS.md。\n"
+            "HappyWan-Prime：--model happywan-prime（同义 happywan-v4-prime、wan-v4-prime）\n"
+            "  锁定 generate_video_wan_v4_prime。这是 Lovart Agent CLI，不是百炼 bl。\n"
+            "  未写 --seconds 时默认 1080P、45 秒、9:16、有声。更短才传 --seconds（2–45）。\n"
             "示例：\n"
             "  python3 generate_video.py check\n"
             "  python3 generate_video.py --prompt \"雨夜街道\" --seconds 5\n"
+            "  python3 generate_video.py --model happywan-prime --prompt \"雨夜街道\"\n"
             "  python3 generate_video.py --spoken --prompt-file examples/prompt-spoken.txt\n"
             "  python3 generate_video.py confirm --thread-id 线程号\n"
             "  python3 generate_video.py resume --thread-id 线程号"
@@ -534,13 +616,34 @@ def build_parser() -> argparse.ArgumentParser:
     gen.add_argument("--prompt-file", default="", help="从文件读提示词")
     gen.add_argument("--out", default=str(ROOT / "output"), help="下载目录")
     gen.add_argument("--timeout", type=int, default=1200, help="单次等待秒数，默认 1200")
-    gen.add_argument("--model", default="seedance2.5", choices=sorted(MODELS))
+    gen.add_argument(
+        "--model",
+        default="seedance2.5",
+        choices=sorted(MODELS),
+        help=(
+            "默认 seedance2.5。"
+            "happywan-prime、happywan-v4-prime、wan-v4-prime 都是 Lovart HappyWan-Prime"
+            f"（{HAPPYWAN_PRIME_TOOL}）；未写 --seconds 时为 1080P、45 秒、9:16、有声"
+        ),
+    )
     gen.add_argument("--tool", default="", help="直接指定工具名，覆盖 --model")
-    gen.add_argument("--seconds", type=int, default=0, help="写入提示词的时长，0 表示不追加")
+    gen.add_argument(
+        "--seconds",
+        type=int,
+        default=0,
+        help=(
+            "写入提示词的时长。Seedance 省略或 0 表示不追加。"
+            f"HappyWan-Prime 省略时默认 {HAPPYWAN_PRIME_SECONDS} 秒"
+            f"（允许 {HAPPYWAN_PRIME_MIN_SECONDS}–{HAPPYWAN_PRIME_MAX_SECONDS}）"
+        ),
+    )
     gen.add_argument(
         "--resolution",
         default=DEFAULT_RESOLUTION,
-        help=f"默认 {DEFAULT_RESOLUTION}。传空字符串可去掉",
+        help=(
+            f"默认 {DEFAULT_RESOLUTION}。传空字符串可去掉。"
+            "HappyWan-Prime 默认写成 1080P，可选 480P/720P/1080P"
+        ),
     )
     gen.add_argument(
         "--aspect",
@@ -629,6 +732,8 @@ def main() -> None:
         argv = ["generate", *argv]
     parser = build_parser()
     args = parser.parse_args(argv)
+    if args.command == "generate":
+        prepare_generation_specs(args)
     load_dotenv(ROOT / ".env")
     load_account_file(args.account or None)
     require_keys()

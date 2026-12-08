@@ -2,8 +2,10 @@
 name: lovart-video
 description: >-
   用本目录 generate_video.py 通过 Lovart 生成并下载视频。用户要出视频、Seedance、
-  Lovart 生视频、填 AK/SK 跑视频时使用。默认已锁定 fast、1080p、9:16、必须有音轨。
-  只跑这个脚本，不要直接请求 Lovart HTTP，也不要改调 vendor 里的官方客户端。
+  HappyWan-Prime、Lovart 生视频、填 AK/SK 跑视频时使用。默认已锁定 fast、1080p、9:16、必须有音轨。
+  点名 HappyWan-Prime 时用 --model happywan-prime（1080P、45 秒、9:16、有声）。
+  只跑这个脚本，不要直接请求 Lovart HTTP，也不要改调 vendor 里的官方客户端，
+  也不要改用百炼 bl 或单独的 happywan 命令。
 ---
 
 # Lovart 出视频
@@ -42,6 +44,17 @@ python3 generate_video.py --spoken --prompt "用户的台词和画面" --seconds
 - 默认模型是 Seedance 2.5 / 1080p。用户点名别的模型或分辨率时才改 `--model`、`--tool`、`--resolution`。
 - 有本地参考图或参考音频：加重复的 `--file`。参考音频不会变成成片音轨，成片有没有声音仍看「有声=」。
 - 默认不要加 `--yes`。
+
+| `--model` | 工具 | 未写 `--seconds` 时 |
+| --- | --- | --- |
+| `seedance2.5`（默认） | `generate_video_seedance_v2_5` | 不写时长 |
+| `seedance2.0` | `generate_video_seedance_v2_0` | 不写时长 |
+| `seedance2.0-fast` | `generate_video_seedance_v2_0_fast` | 不写时长 |
+| `mini` | `generate_video_seedance_v2_0_mini` | 不写时长 |
+| `happywan-prime` | `generate_video_wan_v4_prime` | 1080P、45 秒、9:16、有声 |
+| `happywan-v4-prime`、`wan-v4-prime` | 同上 | 同上 |
+
+HappyWan-Prime 是 Lovart Agent CLI 的模型，不是阿里云百炼 `bl`，也没有单独的 `happywan` 命令。用户点名它时用 `--model happywan-prime`。不要自己加 `--seconds`，除非用户要短于 45 秒（允许 2–45）。不要改成 `generate_video_wan_v4` 或 `generate_video_wan_v3_prime`。画布名 `wan/wan-4-0-prime` 只用于画布 API。前缀仍由脚本写入，模型名是 HappyWan-Prime，没有单独的 `--audio`。
 
 ## 确认扣费
 
