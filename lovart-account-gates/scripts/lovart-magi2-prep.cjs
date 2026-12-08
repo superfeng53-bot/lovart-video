@@ -20,8 +20,32 @@ if (typeof dns.setDefaultResultOrder === 'function') {
   dns.setDefaultResultOrder('ipv4first');
 }
 
-const SIGN_SCRIPT = '/Volumes/外接硬盘/短视频/AI工具/grok-bot-lovart/bin/lovart-wan-sign-headers.cjs';
-const DEFAULT_WASM = '/Volumes/外接硬盘/短视频/.tmp/lovart-20261118/wasm/sign.wasm';
+function firstExisting(cands) {
+  for (const p of cands) {
+    if (p && fs.existsSync(p)) return p;
+  }
+  return '';
+}
+
+function resolveBotBin() {
+  if (
+    process.env.LOVART_BOT_BIN &&
+    fs.existsSync(path.join(process.env.LOVART_BOT_BIN, 'lovart-wan-sign-headers.cjs'))
+  ) {
+    return process.env.LOVART_BOT_BIN;
+  }
+  const repoBin = path.resolve(__dirname, '../../bin');
+  if (fs.existsSync(path.join(repoBin, 'lovart-wan-sign-headers.cjs'))) return repoBin;
+  return firstExisting(['/workspace/lovart-bot/bin', '/home/box/bin']) || repoBin;
+}
+
+const SIGN_SCRIPT = path.join(resolveBotBin(), 'lovart-wan-sign-headers.cjs');
+const DEFAULT_WASM =
+  firstExisting([
+    process.env.LOVART_WASM,
+    '/tmp/lovart-wasm/sign.wasm',
+    '/Volumes/外接硬盘/短视频/.tmp/lovart-20261118/wasm/sign.wasm',
+  ]) || process.env.LOVART_WASM || '/tmp/lovart-wasm/sign.wasm';
 
 function arg(name, def) {
   const i = process.argv.indexOf(name);

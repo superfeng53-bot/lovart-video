@@ -36,7 +36,7 @@ prerequisites:
 ## 本仓覆盖
 
 1. 不生 Lovart 音频、BGM、TTS。口播走火山 seed-audio-1.0，垫乐走 `背景音乐素材库/manifest.json`。
-2. 本 skill 只包 CLI。画布 Wan 的纯请求在 `AI工具/grok-bot-lovart`，不在这里。
+2. 本 skill 只包 CLI。画布 Wan、画布 Seedream 纯请求和选号在本仓库 `bin/`（`LOVART_BOT_BIN`）。不要再去 `grok-bot-lovart`。
 3. 用户已经说「出」并且积分闸通过：`pending_confirmation` 直接 `confirm`。没说「出」不生成。现场余额 >100 还要用户说过「发送」。
 4. timeout 只 `watch` 原来的 thread（`lovart-account-gates` §D）。不循环 `result`，不换号。
 5. 每号 HOME 在 `data/homes/accN`。不要共用 `~/.lovart/state.json`。封面和翻新每次新建项目，不复用旧 thread。

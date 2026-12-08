@@ -72,3 +72,7 @@ python3 generate_video.py resume --thread-id 线程号 --out ./output
 ## 交回什么
 
 把 mp4 的本地路径、有没有音轨、线程号、画布链接交给用户。没有视频文件时说明返回状态，不要声称已经生成成功。
+
+## 同一仓库里的其它通路
+
+公开脚本只同步本仓库。画布 Wan、画布 Seedream 5.5、选号和日检在 `bin/` 与 `lovart-auto/`；画布 MAGI-2 在 `lovart-account-gates/scripts/`。索引见 `HANDOFF.md`。不要再把 `grok-bot-lovart` 当成脚本来源。单账号 CLI 出视频仍只跑本页的 `generate_video.py`。
