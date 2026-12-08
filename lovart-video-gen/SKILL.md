@@ -13,7 +13,7 @@ description: >-
 - 底层脚本目录：`~/.agents/skills/lovart-video-gen/scripts/`（真实位置 `/Volumes/外接硬盘/短视频/.agents/skills/lovart-video-gen/scripts/`）
 - 共享账号真源：`/Volumes/外接硬盘/短视频/旧房换新/.cursor/skills/lovart-旧房换新/data/accounts.json`（自带 `accounts.lock` 并发锁）
 - 平台真余额快照：`/Volumes/外接硬盘/短视频/Lovart/余额快照/`
-- 画布 Wan 3.0 脚本：`/Volumes/外接硬盘/短视频/AI工具/grok-bot-lovart/bin/`
+- 画布 Wan 3.0、Seedream 纯请求、选号：本仓库 `bin/`（`LOVART_BOT_BIN`）。不要再去 `grok-bot-lovart`。
 - 画布 MAGI-2 · 1080p 脚本：见 `lovart-account-gates`（`references/画布MAGI-2-1080p.md`）
 
 ## 一、硬性资金与风控底线
@@ -23,7 +23,7 @@ description: >-
    - **严禁**把免费号池用于生视频，也**严禁**抢充值号生图。
 2. **严格区分三种视频通路的积分规则**：
    - **CLI Seedance 2.5（`lovart_seedance_run.py` / `lovart_run.py`）**：先查当日余额快照（`08:00` 日切）或 `lovart_subject_lib.cjs balance --all-recharge`。线上实时余额 **`> 0`** 可按用户指令提交；**只有余额为 `0`、平台返回 `HTTP 402 / Insufficient` 或生成中途不足才停问用户**。现场余额 **`> 100`** 须用户已明确说「发送」后再提交；视频工具的 `pending_confirmation` 直接 `confirm`。
-   - **画布 Wan 3.0（480p）**：走 `/Volumes/外接硬盘/短视频/AI工具/grok-bot-lovart/bin/lovart-wan-batch.sh`（须满足 `余额 >= 时长秒 * 4 + 2` 且 `现场报价 < 当前余额`，计费加 `--no-dry-run --allow-create-once`）。
+   - **画布 Wan 3.0（480p）**：走本仓库 `bin/lovart-wan-batch.sh`（须满足 `余额 >= 时长秒 * 4 + 2` 且 `现场报价 < 当前余额`，计费加 `--no-dry-run --allow-create-once`）。
    - **画布 MAGI-2 · 1080p**：每秒 **9** 积分，出完严格剩 **2 积分以上**，必传 `"watermark": false`，走 `lovart-account-gates` 的 `lovart-magi2-prep.cjs` → `lovart-magi2-submit-once.cjs` 单次提交。
 3. **直出视频防生图闸门（Seedance 2.5 CLI 必带）**：
    - `lovart_seedance_run.py` 默认锁定 `generate_video_seedance_v2_5`、1080p、9:16（横屏可用 `--ratio 16:9`）与有声直出，并限制仅视频 `pending_confirmation` 才自动 `confirm`；若请求的是生图工具，脚本会拒绝并退出（`refused_non_video_pc`）。
@@ -83,7 +83,7 @@ python3 "$VG/lovart_seedance_run.py" \
 
 #### 路线 B：画布 Wan 3.0（480p） / MAGI-2（1080p）
 
-- **画布 Wan 3.0**：先跑 `/Volumes/外接硬盘/短视频/AI工具/grok-bot-lovart/bin/lovart-cli-pick-recharge.sh canvas <秒>`，再走 `lovart-wan-batch.sh`（默认 dry-run，计费须 `--no-dry-run --allow-create-once`）。
+- **画布 Wan 3.0**：先跑本仓库 `bin/lovart-cli-pick-recharge.sh canvas <秒>`，再走 `bin/lovart-wan-batch.sh`（默认 dry-run，计费须 `--no-dry-run --allow-create-once`）。
 - **画布 MAGI-2 · 1080p**：严格按 `lovart-account-gates` 的 `references/画布MAGI-2-1080p.md` 走 `lovart-magi2-prep.cjs` → `lovart-magi2-submit-once.cjs` → `lovart-wan-poll-download.cjs` → `lovart-wan-ledger-close.cjs`。
 
 ### Step 4：落盘验收与项目归档兼容

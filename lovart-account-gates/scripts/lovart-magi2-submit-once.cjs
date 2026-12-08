@@ -9,9 +9,35 @@
 const fs = require('fs');
 const { spawnSync } = require('child_process');
 
-const SIGN_SCRIPT = '/Volumes/外接硬盘/短视频/AI工具/grok-bot-lovart/bin/lovart-wan-sign-headers.cjs';
-const CREATE_ONCE_SCRIPT = '/Volumes/外接硬盘/短视频/AI工具/grok-bot-lovart/bin/lovart-wan-create-once.cjs';
-const SHIM_PATH = '/Volumes/外接硬盘/短视频/.tmp/lovart-20261118/lovart-node-shim.cjs';
+const path = require('path');
+
+function firstExisting(cands) {
+  for (const p of cands) {
+    if (p && fs.existsSync(p)) return p;
+  }
+  return '';
+}
+
+function resolveBotBin() {
+  if (
+    process.env.LOVART_BOT_BIN &&
+    fs.existsSync(path.join(process.env.LOVART_BOT_BIN, 'lovart-wan-create-once.cjs'))
+  ) {
+    return process.env.LOVART_BOT_BIN;
+  }
+  const repoBin = path.resolve(__dirname, '../../bin');
+  if (fs.existsSync(path.join(repoBin, 'lovart-wan-create-once.cjs'))) return repoBin;
+  return firstExisting(['/workspace/lovart-bot/bin', '/home/box/bin']) || repoBin;
+}
+
+const BOT_BIN = resolveBotBin();
+const SIGN_SCRIPT = path.join(BOT_BIN, 'lovart-wan-sign-headers.cjs');
+const CREATE_ONCE_SCRIPT = path.join(BOT_BIN, 'lovart-wan-create-once.cjs');
+const SHIM_PATH = firstExisting([
+  process.env.LOVART_NODE_SHIM,
+  '/tmp/lovart-wasm/lovart-node-shim.cjs',
+  '/Volumes/外接硬盘/短视频/.tmp/lovart-20261118/lovart-node-shim.cjs',
+]);
 
 function arg(name, def) {
   const i = process.argv.indexOf(name);
@@ -25,7 +51,9 @@ function cleanEnv(extra = {}) {
   }
   env.NO_PROXY = '*';
   env.no_proxy = '*';
-  env.NODE_OPTIONS = `--require ${SHIM_PATH}`;
+  if (SHIM_PATH && fs.existsSync(SHIM_PATH)) {
+    env.NODE_OPTIONS = `--require ${SHIM_PATH}`;
+  }
   return { ...env, ...extra };
 }
 

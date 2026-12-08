@@ -1,6 +1,6 @@
 ---
 name: lovart-account-gates
-description: Lovart：免费号生图、充值号生视频；积分以 Grok bot 2026-11-01 为准。切号走脚本。母片落盘即交付。生视频只发一次chat，断线/超时watch重连。画布 Wan 走 AI工具/grok-bot-lovart；画布 MAGI-2 · 1080p（9积分/秒）见 references/画布MAGI-2-1080p.md。
+description: Lovart：免费号生图、充值号生视频；积分以 2026-11-01 为准。切号走脚本。母片落盘即交付。生视频只发一次chat，断线/超时watch重连。画布 Wan、Seedream 纯请求和选号在本仓库 bin/；画布 MAGI-2 · 1080p（9积分/秒）见 references/画布MAGI-2-1080p.md。
 agent_created: true
 ---
 
@@ -17,12 +17,13 @@ agent_created: true
 > - 免费生图 / 轮询 CLI：`~/.agents/skills/lovart-free-image/scripts/`（软链自 `/Volumes/外接硬盘/短视频/旧房换新/.cursor/skills/lovart-旧房换新/scripts/`：`lovart_run.py`、`accounts.py`、`cover_oneshot.py`、`lovart_netfix.py`）
 > - 官方 CLI：`~/.agents/skills/lovart-api/scripts/agent_skill.py`
 > - 主体库过审与 Seedance 抗断线发包：`~/.agents/skills/lovart-video-gen/scripts/`（`lovart_subject_lib.cjs`、`lovart_seedance_run.py`）
-> - 画布 Wan 3.0 与选号：`/Volumes/外接硬盘/短视频/AI工具/grok-bot-lovart/bin/`
-> - 画布 MAGI-2 · 1080p：本 skill `scripts/`（`/Volumes/外接硬盘/短视频/.agents/skills/lovart-account-gates/scripts/lovart-magi2-*.cjs`）
+> - 画布 Wan 3.0、画布 Seedream 5.5 纯请求、选号、防 cookie：本仓库 `bin/`（`LOVART_BOT_BIN` 指向这里）。不要再去 `grok-bot-lovart` 拉脚本。
+> - 每日积分检查：本仓库 `lovart-auto/`
+> - 画布 MAGI-2 · 1080p：本 skill `scripts/`（`lovart-magi2-*.cjs`），计费 create 调本仓库 `bin/lovart-wan-create-once.cjs`
 
 在用、弃用、免费、充值和现场积分只从 `/Volumes/外接硬盘/短视频/Lovart/余额快照/` 最新一日 JSON 同步进 `accounts.json`。不从 9 月导出或 agent-pack 回写。细则在该目录 `数据字段与生成约定.md`。
 
-画布 Wan 批量、防双扣、选号积分门闩的可执行脚本在 `AI工具/grok-bot-lovart/`（Grok bot 公开仓，不含密钥）。本机 CLI 仍走 `lovart_run.py`。两边冲突时以该仓 2026-11-01 规则为准。
+画布 Wan 批量、防双扣、选号积分门闩、画布 Seedream 纯请求和日检的可执行脚本都在本仓库（`bin/`、`lovart-auto/`，不含密钥）。本机 CLI 仍走 `lovart_run.py`。规则以本仓库 2026-11-01 积分闸为准。`grok-bot-lovart` 不再接收新的脚本更新。
 
 ## 核心约束
 
@@ -31,7 +32,7 @@ agent_created: true
 1. **免费号 = 生图**：旧房翻新/封面/任意 `chat` 出图，只用 `free`（默认 `acquire` 已跳过 recharge）。生图先 **Seedream 5.5**；这一档调不到时只改一次 **GPT Image 2.6 Flare Auto** → `lovart-api`。
 2. **充值号 = 生视频**（直接 `acquire --kind recharge`，不必每次再口头「用充值号」）。`accounts.json` 若某号标 `pin_only` 则不进抢号、仅 `acquire --id` 点名（2026-12-02 起 pin_only 是 acc9 / L9，现场 2000，用完或用户说改回时恢复弃用；充值抢号是 acc7 / L7、acc11 / L11，2026-12-03 起 acc24 / L24 已降级为免费号，acc1 / L1 已是免费号）：
    - 大类 II 纯 AI 生成提示词 / Path A（强哥出镜母片等）→ CLI **Seedance 2.5**
-   - 画布 **Wan 3.0** → `AI工具/grok-bot-lovart`，不走 CLI
+   - 画布 **Wan 3.0** → 本仓库 `bin/`，不走 CLI
    - 画布 **MAGI-2 · 1080p**（`sandai/magi-2`，带参考图 + 参考音的分段剧情 / 科普）→ 本 skill `scripts/lovart-magi2-*.cjs`，细则 [references/画布MAGI-2-1080p.md](references/画布MAGI-2-1080p.md)
    - 无人景 Mini → 仅 `seedance-broll-fill` 点名时走充值 CLI，积分闸与 §A.11 相同
    - 结尾 CTA、用户口头点名的生视频 → 充值号；有人脸走 Seedance 2.5
@@ -58,17 +59,18 @@ agent_created: true
     | 首次 `chat` 都没启动就 Insufficient / 余额 0 / 画布门闩不过 | **停问**，把选号脚本的下一号报出来；用户确认后才换号 + **新 job** | 脚本静默切号；按条数换号；提交前因「看起来不够」先问 |
     | **两片同一充值号** | 片 A **本笔结束才 `release`**；片 B `acquire --wait` 排队 | 两 Task 并行 `chat --release` 或同时钉同一 acc |
 
-    **积分闸（Grok bot，2026-11-01）：** 成功落盘 **不** `mark-exhausted`，也不按「连续两条」停号或换号。`recharge-video-done --apply` 不再因规格标耗尽。新片选号只跑 `AI工具/grok-bot-lovart/bin/lovart-cli-pick-recharge.sh`。平台 Insufficient、余额 0、生成中途不足、画布门闩不过：停问，不静默换号。
+    **积分闸（2026-11-01）：** 成功落盘 **不** `mark-exhausted`，也不按「连续两条」停号或换号。`recharge-video-done --apply` 不再因规格标耗尽。新片选号只跑本仓库 `bin/lovart-cli-pick-recharge.sh`。平台 Insufficient、余额 0、生成中途不足、画布门闩不过：停问，不静默换号。
 
     | 路径 | 选号与提交 |
     | --- | --- |
-    | **CLI Seedance 2.5** | `lovart-cli-pick-recharge.sh cli`。余额 **>0** 直接交。跳过本日 Insufficient。优先余额 <100、越小越先。禁止因本地日账或「看起来不够」先问 |
-    | **画布 Wan 3.0 · 480p** | `lovart-cli-pick-recharge.sh canvas <秒>`。余额 **≥ 时长秒×4+2**，且现场报价 **< 当前余额**。同一号过了门闩就可以再出。入口 `lovart-wan-batch.sh`（默认 dry-run；计费要同时 `--no-dry-run --allow-create-once`）。本机、不挂参考音频的串行批量用 `lovart-wan-mac-noaudio-batch.cjs`，仍只走 create-once |
-    | **画布 MAGI-2 · 1080p** | 每秒 **9** 积分，4–30 整数秒。余额 **≥ 时长秒×9+3**，且 **余额 − 现场报价 > 2**（每号出完严格剩 2 积分以上）。必传 `"watermark": false`。先 `scripts/lovart-magi2-prep.cjs`（查价、过门闩、上传、生成请求体，不计费），再 `scripts/lovart-magi2-submit-once.cjs`（同进程签名 + `lovart-wan-create-once.cjs`，禁重试）；收片和闭账复用 `lovart-wan-poll-download.cjs` / `lovart-wan-ledger-close.cjs`。分段片第 1 段前先锁全套参考图和参考音 |
+    | **CLI Seedance 2.5** | `bin/lovart-cli-pick-recharge.sh cli`。余额 **>0** 直接交。跳过本日 Insufficient。优先余额 <100、越小越先。禁止因本地日账或「看起来不够」先问 |
+    | **画布 Wan 3.0 · 480p** | `bin/lovart-cli-pick-recharge.sh canvas <秒>`。余额 **≥ 时长秒×4+2**，且现场报价 **< 当前余额**。同一号过了门闩就可以再出。入口 `bin/lovart-wan-batch.sh`（默认 dry-run；计费要同时 `--no-dry-run --allow-create-once`）。`lovart-wan-mac-noaudio-batch.cjs` 没有公开副本，留在本机 |
+    | **画布 MAGI-2 · 1080p** | 每秒 **9** 积分，4–30 整数秒。余额 **≥ 时长秒×9+3**，且 **余额 − 现场报价 > 2**（每号出完严格剩 2 积分以上）。必传 `"watermark": false`。先 `lovart-account-gates/scripts/lovart-magi2-prep.cjs`（查价、过门闩、上传、生成请求体，不计费），再 `lovart-magi2-submit-once.cjs`（同进程签名 + 本仓库 `bin/lovart-wan-create-once.cjs`，禁重试）；收片和闭账复用 `bin/lovart-wan-poll-download.cjs` / `bin/lovart-wan-ledger-close.cjs`。分段片第 1 段前先锁全套参考图和参考音 |
+    | **画布 Seedream 5.5 出图** | 免费号。入口 `bin/lovart-seedream-pure-image.sh`（默认 dry-run；真 create 须 `--no-dry-run --allow-create-once`）。计费仍只走 `bin/lovart-wan-create-once.cjs` |
     | **现场余额 >100** | 出视频前用户须已说「发送」（manifest `user_said_send` 或 `--user-said-send`）。没有则不 create |
     | **正式锁脸** | 画布 @芯片，三视图全套（正面+斜面+侧面）。裸 `reference_image` 不当正式母片 |
 
-    画布优先级：纯请求（真芯片）→ CDP → computerUse。create 只走 `lovart-wan-create-once.cjs`，解析认 `generator_task_id`，禁止二发。脚本按本机 Mac 运行。余额快照读 `Lovart/余额快照/<信用日>.json`，画布账本写 `Lovart/wan-create-ledger.json`，强哥素材读 `角色板/强哥/`。`/workspace`、`/home/box` 只在那台机器上这些目录还在时才用。Chrome 扫号仍留在原机器。
+    画布优先级：纯请求（真芯片）→ CDP → computerUse。create 只走本仓库 `bin/lovart-wan-create-once.cjs`，解析认 `generator_task_id`，禁止二发。余额快照、画布账本、角色素材是本机目录，不入库。`/workspace`、`/home/box` 只在那台机器上这些目录还在时才用。Chrome 扫号仍留在原机器。
 
     **为何粘号：** 同片不换号，避免失败时把下一号也搭进去。换片不看出过几条，只跑选号脚本看积分。细则 §D 与 `recharge-seedance.md`。
 
@@ -115,8 +117,8 @@ timeout 只 `watch` 原 thread；watch 中不带 `--release`；不自动切下�
 
 ## 工作流程
 
-1. 开工位前先定：这是生图工位（免费号）还是生视频工位（`--kind recharge`）。画布 Wan 走 `AI工具/grok-bot-lovart`，画布 MAGI-2 走本 skill `scripts/`（见 `references/画布MAGI-2-1080p.md`），CLI 走 `lovart_run.py`。
-2. **换新片**：信用日是东八区 08:00 日切（00:00–07:59 仍属前一日）。先读当日 `Lovart/余额快照/<信用日>.json`（08:00 后还没有当日文件就停，退出 3，不沿用昨日）。选号看各号 `today_remaining`；同日 md 的晨检行只作对照，有「后续现场更新」时以回写后的 `today_remaining` 为准。再定 CLI 还是画布，跑 `lovart-cli-pick-recharge.sh cli` 或 `canvas <秒>`。脚本没号（退出 3）或平台 Insufficient 就停问，不按条数换号。现场余额 >100 须用户已说「发送」。**同片**：钉死本号，**本笔（含 watch）结束才 `release`**，禁漂号（§A.11）。
+1. 开工位前先定：这是生图工位（免费号）还是生视频工位（`--kind recharge`）。画布 Wan / Seedream 走本仓库 `bin/`，画布 MAGI-2 走本 skill `scripts/`（见 `references/画布MAGI-2-1080p.md`），CLI 走 `lovart_run.py`。日检走 `lovart-auto/`。
+2. **换新片**：信用日是东八区 08:00 日切（00:00–07:59 仍属前一日）。先读当日 `Lovart/余额快照/<信用日>.json`（08:00 后还没有当日文件就停，退出 3，不沿用昨日）。选号看各号 `today_remaining`；同日 md 的晨检行只作对照，有「后续现场更新」时以回写后的 `today_remaining` 为准。再定 CLI 还是画布，跑本仓库 `bin/lovart-cli-pick-recharge.sh cli` 或 `canvas <秒>`。脚本没号（退出 3）或平台 Insufficient 就停问，不按条数换号。现场余额 >100 须用户已说「发送」。**同片**：钉死本号，**本笔（含 watch）结束才 `release`**，禁漂号（§A.11）。
 3. 调脚本抢号；报错先分辨：积分不足 → 免费池可切号 / 充值号停问不静默换号；SSL/fake-ip → `lovart_netfix`。
 4. 发一次 `chat`（不带 `--release`）。timeout/断线 → `watch` 原 thread。
 5. 落盘 → `release --job` → 把 mp4 路径交给用户。扣费成功后回写当日快照：该号 `today_remaining` 改成现场余额，原值留在 `morning_today_remaining`（只留第一次晨检值）；当日 `余额快照-YYYY-MM-DD.md` 追加「后续现场更新」（时间、号、扣前、扣后），晨检表那一行不改。
@@ -131,6 +133,6 @@ timeout 只 `watch` 原 thread；watch 中不带 `--release`；不自动切下�
 - [ ] 母片已落盘并交出路径；未再跑烧录字或音轨检查
 - [ ] 生视频发一次 `chat`；timeout/断线只 `watch`；本笔结束才 release
 - [ ] 出视频前读了当日余额快照；扣费落盘后已把该号 `today_remaining` 改成现场余额，并在当日 md 追加后续现场更新
-- [ ] 新片选号走了 `lovart-cli-pick-recharge.sh`（CLI 与画布参数不同）；未按连续条数换号；余额 >100 已有用户「发送」
+- [ ] 新片选号走了本仓库 `bin/lovart-cli-pick-recharge.sh`（CLI 与画布参数不同）；未按连续条数换号；余额 >100 已有用户「发送」
 - [ ] 下载失败已切网再下
 - [ ] `chat` 未带 `--release`

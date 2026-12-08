@@ -21,6 +21,7 @@ description: >-
 1. **免费号 = 只生图；充值号 = 禁生图**：所有普通生图、定妆照、场景底图、封面仅使用 `free` 池（`lovart_run.py` / `accounts.py acquire` 默认已跳过 `recharge`）。**严禁**传入 `--kind recharge` 去抢充值号出图；免费池全部耗尽时停下报给用户。
 2. **模型钉死与单次回退**：
    - 生图默认 **Seedream 5.5**（`generate_image_seedream_v5_5`）。
+   - Agent CLI 这一档已平台 TOOL_FAILED 时，改走本仓库 `bin/lovart-seedream-pure-image.sh`（默认 dry-run；真 create 须同时 `--no-dry-run --allow-create-once`）。不要去 `grok-bot-lovart`。
    - 仅当 Seedream 5.5 不可用、被拒或实际未命中时，降级切换一次 **GPT Image 2.6 Flare Auto**（`generate_image_gpt_image_2_6_flare`）；提示词中的模型名须同步修改。
    - **锁脸、人物定妆照与封面严禁使用 Nano Banana 系**。
 3. **chat 前先开无限队列 + 网关修复**：

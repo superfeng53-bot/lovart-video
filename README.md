@@ -6,6 +6,46 @@
 
 官方请求由 [lovartai/lovart-skill](https://github.com/lovartai/lovart-skill) 发出（MIT）。第一次运行时脚本会自动克隆它到 `vendor/`，不用单独安装。
 
+## 唯一公开同步源
+
+2026-12-08 起，Lovart 的公开脚本和规则只维护在这个仓库。其他 Agent 只拉取这里，不要再把新脚本推到 [grok-bot-lovart](https://github.com/superfeng53-bot/grok-bot-lovart)。
+
+```bash
+git clone https://github.com/superfeng53-bot/lovart-video.git
+cd lovart-video
+git pull origin main
+export LOVART_BOT_BIN="$PWD/bin"
+```
+
+| 通路 | 入口 |
+| --- | --- |
+| CLI Seedance（单账号，填自己的 AK/SK） | `generate_video.py` |
+| CLI Seedance（号池、抗断线） | `lovart-video-gen/scripts/lovart_seedance_run.py` |
+| 充值号选号 | `bin/lovart-cli-pick-recharge.sh` |
+| 画布 Wan 3.0 | `bin/lovart-wan-batch.sh`（默认 dry-run） |
+| 画布 MAGI-2 · 1080p | `lovart-account-gates/scripts/lovart-magi2-prep.cjs` → `lovart-magi2-submit-once.cjs` |
+| 画布 Seedream 5.5 出图 | `bin/lovart-seedream-pure-image.sh`（默认 dry-run） |
+| 每日积分检查 | `lovart-auto/run.sh` |
+| 账号闸门 | `lovart-account-gates/SKILL.md` |
+
+操作索引在 [HANDOFF.md](HANDOFF.md)。画布细则在 `docs/`。本机账号、Cookie、余额、wasm 和 Chrome Profile 不入库，见 [docs/本地不入库.md](docs/本地不入库.md)。
+
+若某台机器的 crontab 仍写 `/workspace/lovart-auto`，把该目录软链到本仓 `lovart-auto/`。`lovart-auto/crontab` 的字节被日检测试钉死，不要改文件本身。
+
+## 出图默认（2026-11-13）
+
+封面、线稿、画中画静图等静图默认模型是 **Seedream 5.5**，工具名 `generate_image_seedream_v5_5`。出图用免费号；充值号只出视频。CLI 视频默认保持 Seedance 2.5（`generate_video_seedance_v2_5`）。画布视频默认保持 Wan 3.0。
+
+Agent CLI 工具 `generate_image_seedream_v5_5` 已平台 TOOL_FAILED。静图出图走画布纯请求 `bin/lovart-seedream-pure-image.sh`。下列 CLI 参数保留为旧请求对照。
+
+```bash
+--prefer-models '{"IMAGE":["generate_image_seedream_v5_5"]}' \
+--include-tools generate_image_seedream_v5_5 \
+--mode fast
+```
+
+`--include-tools` 是强引导。被请求的工具拒单后，Agent 仍可能改用别的工具。跑完先读结果里的 `failures` 和 `warning`。`failures` 非空时，按被拒的工具和原因回报。实际调用的工具以结果记录为准；请求参数里的工具名只表示提交时的引导。带原图的编辑未在本仓实测，不列入已支持能力。机器可读副本：`examples/image-default.example.json`。Seedream 5.5 被拒时，技能里仍只允许改一次 GPT Image 2.6 Flare Auto，封面和锁脸不用 Nano Banana。
+
 直接跑下面的命令即可。**不用**自己在提示词里写「快速模式」或「加声音」——漏写这两句时，别人生成的视频经常没有音轨。脚本已经把它们固定进每次提交。细节和原句见 [GOTCHAS.md](GOTCHAS.md)。
 
 ## 每次生成已经固定
@@ -165,7 +205,7 @@ python3 generate_video.py --account main --prompt "一条海边日落的航拍" 
 
 ## 四个共用技能
 
-本仓库 `main` 同时是本机各 Agent 和 Grok Bot 的 Lovart 技能真源。改技能只改这里的同一份文件，提交后推 `origin main`。另一边拉取 `main` 就是同一份。
+本仓库 `main` 是各 Agent 的 Lovart 技能和画布脚本真源。改技能或 `bin/` 只改这里，提交后推 `origin main`。另一边 `git pull` 本仓库就是同一份。不要再往 `grok-bot-lovart` 推更新。
 
 | 目录 | 作用 |
 | --- | --- |
