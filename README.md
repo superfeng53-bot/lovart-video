@@ -21,6 +21,8 @@
 
 口播加 `--spoken`（改成「必须带口播人声音轨」）。明确要无声画面才加 `--silent`。
 
+改用 HappyWan-Prime 时，未写 `--seconds` 则改为 **1080P、45 秒、9:16、有声**。见下面的模型表。
+
 ## 你需要
 
 - Python 3.10 或更高
@@ -126,6 +128,15 @@ python3 generate_video.py --prompt "按参考图的场景生成视频" \
 | `seedance2.0` | `generate_video_seedance_v2_0` |
 | `seedance2.0-fast` | `generate_video_seedance_v2_0_fast` |
 | `mini` | `generate_video_seedance_v2_0_mini` |
+| `happywan-prime` | `generate_video_wan_v4_prime` |
+| `happywan-v4-prime` | 同上（HappyWan-Prime 的别名） |
+| `wan-v4-prime` | 同上（HappyWan-Prime 的别名） |
+
+`happywan-prime` 是 Lovart Agent CLI 里的 **HappyWan-Prime**，不是阿里云百炼的 `bl`，也没有单独的 `happywan` 命令。未写 `--seconds` 时规格是 **1080P、45 秒、9:16、有声**；前缀句式和 Seedance 一样（规格写在提示词前面，没有单独的 `--audio`），只是模型名写成 HappyWan-Prime。要更短就传更短的 `--seconds`（2–45 秒）。不要写成 `generate_video_wan_v4`（HappyWan 非 Prime）或 `generate_video_wan_v3_prime`（Wan 3.0 Prime）。画布接口名 `wan/wan-4-0-prime` 只属于画布 API，这条 CLI 不用它。
+
+```bash
+python3 generate_video.py --model happywan-prime --prompt "雨夜城市街道，霓虹倒映在湿地，镜头缓慢向前"
+```
 
 有人脸或有人说话时保持默认 2.5 / 1080p。Mini 只适合无人出镜的空镜。
 

@@ -41,7 +41,7 @@ prerequisites:
 4. timeout 只 `watch` 原来的 thread（`lovart-account-gates` §D）。不循环 `result`，不换号。
 5. 每号 HOME 在 `data/homes/accN`。不要共用 `~/.lovart/state.json`。封面和翻新每次新建项目，不复用旧 thread。
 6. 提示词用本仓模板和前缀。交付只认本地路径。不发 IM、不推微信，不把画布 URL 当交付。
-7. 生图默认 Seedream 5.5（`generate_image_seedream_v5_5`）。这一档被拒、工具不存在，或实际工具名不是它时，只改一次 GPT Image 2.6 Flare Auto（`generate_image_gpt_image_2_6_flare`）。封面和锁脸禁止 Nano Banana。视频默认 Seedance 2.5。无人景补片用 Seedance 2.0 Mini（`generate_video_seedance_v2_0_mini`，认 `seedance-broll-fill`）。被拒时不改去 Midjourney 或 Nano Banana。跑完读 `generation_succeeded`、`warning`、有则读 `failures`，以及实际工具名。`--include-tools` 只是强提示。
+7. 生图默认 Seedream 5.5（`generate_image_seedream_v5_5`）。这一档被拒、工具不存在，或实际工具名不是它时，只改一次 GPT Image 2.6 Flare Auto（`generate_image_gpt_image_2_6_flare`）。封面和锁脸禁止 Nano Banana。视频默认 Seedance 2.5。用户点名 HappyWan-Prime 时用 `generate_video_wan_v4_prime`（根目录 `generate_video.py --model happywan-prime`，不是百炼 `bl`）。无人景补片用 Seedance 2.0 Mini（`generate_video_seedance_v2_0_mini`，认 `seedance-broll-fill`）。被拒时不改去 Midjourney 或 Nano Banana。跑完读 `generation_succeeded`、`warning`、有则读 `failures`，以及实际工具名。`--include-tools` 只是强提示。
 
 ## 何时打开命令表
 
