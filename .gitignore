@@ -5,3 +5,7 @@ vendor/
 __pycache__/
 *.pyc
 .DS_Store
+
+# 本机号池与路径耦合脚本，只在这台机器用软链，不进公开仓
+lovart-free-image/data
+lovart-free-image/scripts

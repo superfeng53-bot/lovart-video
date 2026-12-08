@@ -163,6 +163,21 @@ python3 generate_video.py --account main --prompt "一条海边日落的航拍" 
 
 在同一条对话里改画面时带上原来的 `--thread-id`。换一个全新题目就不要带线程号。
 
+## 四个共用技能
+
+本仓库 `main` 同时是本机各 Agent 和 Grok Bot 的 Lovart 技能真源。改技能只改这里的同一份文件，提交后推 `origin main`。另一边拉取 `main` 就是同一份。
+
+| 目录 | 作用 |
+| --- | --- |
+| `lovart-account-gates/` | 免费号只出图、充值号只出视频 |
+| `lovart-api/` | 官方 CLI |
+| `lovart-free-image/` | 免费号出图入口。`scripts/` 与 `data/` 是本机号池软链，不在仓库里 |
+| `lovart-video-gen/` | 充值号生视频、主体库过审 |
+
+仓库根目录的 `SKILL.md` 和 `generate_video.py` 仍是公开的单账号出视频脚本，不要拿共用技能覆盖它们。不要把 `accounts.json`、Cookie、token 推进来。
+
+本机四个 Agent 的技能目录都软链到上面这四个文件夹。Grok Bot 克隆或拉取本仓库后，用同样的四个目录。
+
 ## 给编程助手用
 
 仓库根目录有 `SKILL.md`。把本仓库放进助手的技能目录后，助手只应调用 `generate_video.py`，不要自己拼 Lovart 的 HTTP，也不要改去调用 `vendor/` 里的官方脚本。官方脚本没有 fast 和有声这两条默认，漏写就会得到无声视频。未看到你明确同意扣费前，不要加 `--yes`。
