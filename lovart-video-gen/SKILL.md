@@ -15,6 +15,7 @@ description: >-
 - 平台真余额快照：`/Volumes/外接硬盘/短视频/Lovart/余额快照/`
 - 画布 Wan 3.0 脚本：`/Volumes/外接硬盘/短视频/AI工具/grok-bot-lovart/bin/`
 - 画布 MAGI-2 · 1080p 脚本：见 `lovart-account-gates`（`references/画布MAGI-2-1080p.md`）
+- 公开 CLI 的 HappyWan-Prime 不走本技能，也不要另做一个 `happywan` 命令：用仓库根目录 `generate_video.py --model happywan-prime`（工具 `generate_video_wan_v4_prime`，Lovart Agent CLI，不是百炼 `bl`，也不是画布 Wan 3.0）
 
 ## 一、硬性资金与风控底线
 
